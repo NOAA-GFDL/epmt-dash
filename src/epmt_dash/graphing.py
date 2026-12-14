@@ -6,6 +6,7 @@ from logging import getLogger
 
 import pandas as pd
 
+from .components.functions import df_normalizer
 from .dash_config import MOCK_EPMT_API
 
 logger = getLogger(__name__)
