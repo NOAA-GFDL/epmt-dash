@@ -24,6 +24,9 @@ dependencies = [
 [project.scripts]
 epmt_dash = "epmt_dash.__main__:main"
 
+[project.optional-dependencies]
+test = ["pytest", "pytest-cov"]
+
 [project.urls]
 Repository = "https://github.com/NOAA-GFDL/epmt-dash"
 
@@ -36,3 +39,7 @@ namespaces = false
 
 [tool.setuptools.package-data]
 epmt_dash = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+python_files = ["test_*.py"]

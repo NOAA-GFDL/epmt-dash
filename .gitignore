@@ -5,6 +5,7 @@
 /dist/
 /*.egg-info/
 /src/*.egg-info/
+.coverage
 
 # IDE
 .vscode/settings.json
