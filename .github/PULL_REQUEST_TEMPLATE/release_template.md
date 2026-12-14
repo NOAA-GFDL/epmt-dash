@@ -20,8 +20,10 @@ Release issue: #
   environment, run `epmt_dash gui --help`, and run `python -m pip check`.
 - [ ] Confirm an authorized maintainer can publish the `epmt-dash` project
   before pushing the annotated `X.Y.Z` tag to `NOAA-GFDL/epmt-dash`.
+- [ ] Confirm the TestPyPI workflow publishes the tagged wheel and source
+  distribution before publishing to production PyPI.
 - [ ] Upload the checked wheel and source distribution to PyPI. Package CI
-  does not publish on tag push; use the authorized manual PyPI upload process.
+  does not publish to production PyPI; use the authorized manual upload process.
   Verify the filenames and version before uploading: PyPI files cannot be
   replaced.
 - [ ] Verify `python -m pip install epmt-dash==X.Y.Z` and `epmt_dash gui --help`

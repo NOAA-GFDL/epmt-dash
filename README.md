@@ -86,3 +86,12 @@ Codecov uploads are off by default. After activating the repository in
 Codecov, configure the `CODECOV_TOKEN` Actions secret if required, then set the
 `EPMT_DASH_CODECOV_UPLOAD` Actions variable to `true`. Public fork PRs use
 tokenless uploads.
+
+## TestPyPI
+
+Pushing an `X.Y.Z` tag to `NOAA-GFDL/epmt-dash` builds and checks the wheel and
+source distribution, then publishes them to TestPyPI. The tag must match the
+version in `pyproject.toml`. Before the first tag, register a TestPyPI trusted
+publisher for `epmt-dash` with owner `NOAA-GFDL`, repository `epmt-dash`,
+workflow `testpypi.yml`, and GitHub environment `testpypi`. No API token is
+needed. This workflow does not publish to production PyPI.
