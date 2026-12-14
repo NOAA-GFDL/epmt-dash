@@ -2,8 +2,13 @@
 Graphing library for EPMT and EPMT Workflow GUI
 """
 
-from .dash_config import MOCK_EPMT_API
 from logging import getLogger
+
+import pandas as pd
+
+from .components.functions import df_normalizer
+from .dash_config import MOCK_EPMT_API
+
 logger = getLogger(__name__)
 
 if MOCK_EPMT_API:
@@ -175,8 +180,9 @@ def data_gatherer_ops(jobs=None, metric=['duration'], tag_value='op'):
         logger.error("get ops returned df shape: {}".format(a.shape))
         return False
     if len(jobs) > 1:
-        for j in jobs[1:]:
-            a = a.append(get_ops(j, tags=tag_value, fmt='pandas', full=True))
+        frames = [a]
+        frames.extend(get_ops(j, tags=tag_value, fmt='pandas', full=True) for j in jobs[1:])
+        a = pd.concat(frames)
     # Bump jobid out as string
     a['jobid'] = a['jobs'].apply(lambda x: x[0])
 
@@ -218,8 +224,6 @@ def gantt_me(jobs=[], gtags=None, exp_name=None, exp_component=None):
     """
     Generate Gantt chart data
     """
-    import pandas as pd
-
     start_times, end_times, op_name, op_dur, dfn = ([] for i in range(5))
     if jobs:
         logger.debug("Job was passed, get ops: {}".format(jobs))
@@ -227,19 +231,14 @@ def gantt_me(jobs=[], gtags=None, exp_name=None, exp_component=None):
         # Bump Op out
         a['op'] = a['tags'].apply(lambda x: x.get('op'))
 
-        # Setup dataframe for gantt data
-        gantt_data_df = pd.DataFrame(columns=['Start', 'Finish', 'Task'])
-
-        # iterate each op row
-        for index, op in a.iterrows():
-            # Take 'intervals' tuple and iterate it
-            intervs = op['intervals']
-            for n in intervs:
-                # Store each interval as a op start and finish time
-                gantt_data_df = gantt_data_df.append(
-                    {'Start': n[0], 'Finish': n[1], 'Task': op['op'], 'Resource': op['op']}, ignore_index=True)
-        # Order gantt data by start time
-        gantt_data_df = gantt_data_df.sort_values('Start')
+        rows = [
+            (start, finish, op['op'], op['op'])
+            for _, op in a.iterrows()
+            for start, finish in op['intervals']
+        ]
+        gantt_data_df = pd.DataFrame(
+            rows, columns=['Start', 'Finish', 'Task', 'Resource'],
+        ).sort_values('Start')
 
         gantt_title = ','.join(jobs) + " timeline by operation " + ','.join(gtags)
     elif exp_name:
@@ -337,7 +336,6 @@ def create_boxplot(jobs=[], model="", normalize=True, metric='cpu_time', tags='o
     from dash import dcc
     import plotly.graph_objects as go
     import plotly.express as px
-    import pandas as pd
     from json import dumps
     # from epmt_query import get_ops, get_refmodels
     logger.debug("Creating boxplot")
@@ -347,7 +345,7 @@ def create_boxplot(jobs=[], model="", normalize=True, metric='cpu_time', tags='o
     # Passed in jobs to scatter over model box
     sample_jobs = []
     fig = go.Figure()
-    ops_dur = pd.DataFrame()
+    frames = []
     model_jobs = []
     gen_box_title = metric + " Per " + dumps(tags) + " "
 
@@ -372,14 +370,15 @@ def create_boxplot(jobs=[], model="", normalize=True, metric='cpu_time', tags='o
             logger.info("Calculating {} for model job {}".format(tags, job))
             df = get_ops(job, tags=tags, combine=False, fmt='pandas')
             df['Type'] = 'Model'
-            ops_dur = ops_dur.append(df, sort=False)
+            frames.append(df)
 
     # Include sample jobs
     for job in sample_jobs:
         logger.info("Calculating {} for sample job {}".format(tags, job))
         df = get_ops(job, tags=tags, combine=False, fmt='pandas')
         df['Type'] = 'Sample'
-        ops_dur = ops_dur.append(df, sort=False)
+        frames.append(df)
+    ops_dur = pd.concat(frames, sort=False) if frames else pd.DataFrame()
     ops_dur[metric] = ops_dur['proc_sums'].apply(lambda x: x.get(metric))
     ops_dur['op'] = ops_dur['tags'].apply(dumps)
     ops_dur['jobid'] = ops_dur['jobs'].apply(lambda x: x[0])
