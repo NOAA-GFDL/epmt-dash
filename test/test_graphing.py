@@ -8,13 +8,14 @@ from epmt.orm import Job, Process, ReferenceModel, db_session, orm_create, orm_d
 from epmt_dash.graphing import create_boxplot, data_gatherer_ops, gantt_me
 
 
+GRAPH_JOBS = ("graph-model", "graph-sample", "graph-sample-2", "graph-sample-3")
+
+
 @db_session
 def create_graph_data():
     tag = {"op": "copy"}
-    for jobid, start, duration in [
-        ("graph-model", datetime(2026, 1, 1), 1),
-        ("graph-sample", datetime(2026, 1, 2), 2),
-    ]:
+    for duration, jobid in enumerate(GRAPH_JOBS, start=1):
+        start = datetime(2026, 1, duration)
         end = start + timedelta(seconds=duration)
         job = orm_create(
             Job, jobid=jobid, start=start, end=end,
@@ -42,7 +43,7 @@ def graph_data():
 @db_session
 def clear_graph_data(model_id):
     orm_delete(orm_get(ReferenceModel, model_id))
-    for jobid in ("graph-model", "graph-sample"):
+    for jobid in GRAPH_JOBS:
         orm_delete(orm_get(Job, jobid))
 
 
@@ -75,3 +76,19 @@ def test_boxplot_keeps_reference_and_sample_values(graph_data):
     assert list(reference.x) == [1]
     assert sample.name == "graph-sample"
     assert list(sample.x) == [2]
+
+
+def test_boxplot_normalizes_reference_and_three_samples(graph_data):
+    graph = create_boxplot(
+        jobs=list(GRAPH_JOBS[1:]), model="graph-reference",
+        normalize="True", tags={"op": "copy"},
+    )
+    reference, *samples = graph.figure.data
+
+    assert graph.figure.layout.xaxis.title.text == "cpu_time_normalized"
+    assert list(reference.x) == pytest.approx([-1.161895])
+    assert {trace.name: trace.x[0] for trace in samples} == pytest.approx({
+        "graph-sample": -0.3872983346,
+        "graph-sample-2": 0.3872983346,
+        "graph-sample-3": 1.1618950039,
+    })
