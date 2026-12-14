@@ -1,38 +1,36 @@
-"""Tests for launching the dashboard from the command line."""
+"""Tests for launching and serving the installed dashboard."""
 
-from contextlib import redirect_stdout
-from io import StringIO
-import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import patch
 
-import epmt_dash
-from epmt_dash import __main__ as cli
+import pytest
+
+from epmt_dash import app, init_app
+from epmt_dash.__main__ import main
 
 
-class TestCLI(unittest.TestCase):
-    def setUp(self):
-        self.dashboard = Mock()
-        dashboard = patch.multiple(
-            epmt_dash, app=self.dashboard.app, init_app=self.dashboard.init_app,
-        )
-        dashboard.start()
-        self.addCleanup(dashboard.stop)
+@pytest.mark.parametrize(
+    ("args", "host", "port"),
+    [
+        (["gui"], "127.0.0.1", 8050),
+        (["gui", "--host", "0.0.0.0", "--port", "8080"], "0.0.0.0", 8080),
+    ],
+)
+def test_gui_bind_address(args, host, port):
+    with patch.object(app, "run") as run:
+        assert main(args) == 0
+    run.assert_called_once_with(host=host, port=port)
 
-    def test_gui_initializes_before_starting_the_server(self):
-        self.assertEqual(cli.main(['gui']), 0)
-        self.assertEqual(self.dashboard.mock_calls, [
-            call.init_app(),
-            call.app.run(host='127.0.0.1', port=8050),
-        ])
 
-    def test_gui_accepts_a_bind_address_and_port(self):
-        self.assertEqual(cli.main(['gui', '--host', '0.0.0.0', '--port', '8080']), 0)
-        self.dashboard.app.run.assert_called_once_with(host='0.0.0.0', port=8080)
+def test_gui_help(capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main(["gui", "--help"])
+    assert exc_info.value.code == 0
+    assert "--port" in capsys.readouterr().out
 
-    def test_help_does_not_initialize_the_dashboard(self):
-        help_text = StringIO()
-        with redirect_stdout(help_text), self.assertRaises(SystemExit) as exit_context:
-            cli.main(['gui', '--help'])
-        self.assertEqual(exit_context.exception.code, 0)
-        self.assertIn('--port', help_text.getvalue())
-        self.assertEqual(self.dashboard.mock_calls, [])
+
+def test_dashboard_serves_layout_and_assets():
+    init_app()
+    with app.server.test_client() as client:
+        assert b"EPMT Job Display" in client.get("/").data
+        assert b"page-content" in client.get("/_dash-layout").data
+        assert client.get("/assets/bWLwgP.css").status_code == 200

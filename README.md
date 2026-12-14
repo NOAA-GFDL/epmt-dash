@@ -74,8 +74,9 @@ test_1  | OK
 ui_test_1 exited with code 0
 
 
-After installing the package, run the unit tests with:
+Install the test dependencies and run pytest with coverage:
 
 ```sh
+python -m pip install -e '.[test]'
 make unit-test
 ```

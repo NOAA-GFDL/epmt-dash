@@ -27,4 +27,4 @@ build-chromedriver-service:
 start-chromedriver:
 	docker run --rm  --name chromedriver -p 127.0.0.1:4444:4444 python-chromedriver-ser:latest
 unit-test:
-	python -m unittest discover -s test
+	python -m pytest --cov=epmt_dash --cov-branch --cov-report=term-missing
