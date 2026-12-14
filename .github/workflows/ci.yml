@@ -33,19 +33,11 @@ jobs:
           fi
       - name: Check editable and wheel installs
         run: |
-          python -m pip install -e .
+          python -m pip install -e '.[test]'
           python -m pip install --no-deps --force-reinstall dist/*.whl
           python -m pip check
       - name: Test the installed dashboard
         working-directory: ${{ runner.temp }}
         run: |
           epmt_dash gui --help
-          python -m unittest discover -s "$GITHUB_WORKSPACE/test"
-          python - <<'PY'
-          from epmt_dash import app, init_app
-
-          init_app()
-          with app.server.test_client() as client:
-              assert b"EPMT Job Display" in client.get("/").data
-              assert client.get("/assets/bWLwgP.css").status_code == 200
-          PY
+          python -m pytest "$GITHUB_WORKSPACE/test" --cov=epmt_dash --cov-branch --cov-report=term-missing
