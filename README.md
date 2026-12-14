@@ -77,3 +77,7 @@ Install the test dependencies and run pytest with coverage:
 python -m pip install -e '.[test]'
 make unit-test
 ```
+
+Package CI saves the Python 3.11 wheel's branch coverage as the
+`coverage-python-3.11` artifact in GitHub Actions. The XML uses paths relative
+to the checkout so coverage can be matched to source files.

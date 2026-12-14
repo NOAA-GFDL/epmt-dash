@@ -41,3 +41,15 @@ jobs:
         run: |
           epmt_dash gui --help
           python -m pytest "$GITHUB_WORKSPACE/test" --cov=epmt_dash --cov-branch --cov-report=term-missing
+      - name: Generate coverage XML
+        if: matrix.python-version == '3.11'
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/.coverage
+        run: python -m coverage xml -o "$RUNNER_TEMP/coverage.xml"
+      - name: Save coverage report
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-python-3.11
+          path: ${{ runner.temp }}/coverage.xml
+          if-no-files-found: error

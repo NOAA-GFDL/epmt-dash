@@ -43,3 +43,6 @@ epmt_dash = ["assets/*"]
 [tool.pytest.ini_options]
 testpaths = ["test"]
 python_files = ["test_*.py"]
+
+[tool.coverage.paths]
+dashboard = ["src/epmt_dash", "*/site-packages/epmt_dash"]
