@@ -1,0 +1,51 @@
+name: Package CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          python -m build
+          tar -tzf dist/*.tar.gz > "$RUNNER_TEMP/sdist-files.txt"
+          if grep -Fq '/UI_Work.ipynb' "$RUNNER_TEMP/sdist-files.txt"; then
+            echo 'UI_Work.ipynb must not be included in the sdist' >&2
+            exit 1
+          fi
+      - name: Check editable and wheel installs
+        run: |
+          python -m pip install -e .
+          python -m pip install --no-deps --force-reinstall dist/*.whl
+          python -m pip check
+      - name: Test the installed dashboard
+        working-directory: ${{ runner.temp }}
+        run: |
+          epmt_dash gui --help
+          python -m unittest discover -s "$GITHUB_WORKSPACE/test"
+          python - <<'PY'
+          from epmt_dash import app, init_app
+
+          init_app()
+          with app.server.test_client() as client:
+              assert b"EPMT Job Display" in client.get("/").data
+              assert client.get("/assets/bWLwgP.css").status_code == 200
+          PY
