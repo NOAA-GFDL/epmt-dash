@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epmt-dash"
+version = "0.1.0"
+description = "Dash dashboard for the Experiment Performance Metrics Toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "LGPL-2.1-only"
+license-files = ["LICENSE"]
+dependencies = [
+    "epmt>=5.0.1",
+    "dash>=3",
+    "dash-bootstrap-components",
+    "dash-daq",
+    "nbformat",
+    "numpy",
+    "pandas",
+    "plotly",
+]
+
+[project.scripts]
+epmt_dash = "epmt_dash.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/NOAA-GFDL/epmt-dash"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+epmt_dash = ["assets/*"]
