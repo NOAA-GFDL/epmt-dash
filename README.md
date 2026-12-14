@@ -4,15 +4,17 @@ fork of https://gitlab.com/minimal-metrics-llc/epmt/epmt-dash
 
 This EPMT Workflow GUI currently works with EPMT using Pony and sqlite.  
 
-The dashboard has its own `gui` command. Run it as a module from the parent
-directory of the checkout, with EPMT and the dashboard dependencies installed:
+Install the dashboard and its dependencies from this checkout:
 
 ```sh
-python -m epmt-dash gui
+python -m pip install .
+epmt_dash gui
 ```
 
-This example assumes the checkout directory is named `epmt-dash`. The
-dashboard uses EPMT's database configuration and listens on
+For development, use `python -m pip install -e .` instead. Use a Python
+version supported by the installed EPMT release.
+
+The dashboard uses EPMT's database configuration and listens on
 `http://127.0.0.1:8050` by default. Pass `--host` and `--port` after `gui`
 to change the listening address. The existing `epmt gui` command remains
 available in EPMT distributions that vendor the dashboard.
@@ -72,11 +74,8 @@ test_1  | OK
 ui_test_1 exited with code 0
 
 
-Unit Testing with pytest:
-make unit-test
-
-The launcher tests can run without connecting to EPMT:
+After installing the package, run the unit tests with:
 
 ```sh
-python -m unittest discover -s test -p 'test_cli.py'
+make unit-test
 ```
