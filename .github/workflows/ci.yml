@@ -53,3 +53,11 @@ jobs:
           name: coverage-python-3.11
           path: ${{ runner.temp }}/coverage.xml
           if-no-files-found: error
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.11' && vars.EPMT_DASH_CODECOV_UPLOAD == 'true'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/coverage.xml
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}

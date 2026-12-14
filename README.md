@@ -81,3 +81,8 @@ make unit-test
 Package CI saves the Python 3.11 wheel's branch coverage as the
 `coverage-python-3.11` artifact in GitHub Actions. The XML uses paths relative
 to the checkout so coverage can be matched to source files.
+
+Codecov uploads are off by default. After activating the repository in
+Codecov, configure the `CODECOV_TOKEN` Actions secret if required, then set the
+`EPMT_DASH_CODECOV_UPLOAD` Actions variable to `true`. Public fork PRs use
+tokenless uploads.
