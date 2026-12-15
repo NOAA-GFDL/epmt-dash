@@ -1,0 +1,63 @@
+name: Package CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          python -m build
+          tar -tzf dist/*.tar.gz > "$RUNNER_TEMP/sdist-files.txt"
+          if grep -Fq '/UI_Work.ipynb' "$RUNNER_TEMP/sdist-files.txt"; then
+            echo 'UI_Work.ipynb must not be included in the sdist' >&2
+            exit 1
+          fi
+      - name: Check editable and wheel installs
+        run: |
+          python -m pip install -e '.[test]'
+          python -m pip install --no-deps --force-reinstall dist/*.whl
+          python -m pip check
+      - name: Test the installed dashboard
+        working-directory: ${{ runner.temp }}
+        run: |
+          epmt_dash gui --help
+          python -m pytest "$GITHUB_WORKSPACE/test" --cov=epmt_dash --cov-branch --cov-report=term-missing
+      - name: Generate coverage XML
+        if: matrix.python-version == '3.11'
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/.coverage
+        run: python -m coverage xml -o "$RUNNER_TEMP/coverage.xml"
+      - name: Save coverage report
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-python-3.11
+          path: ${{ runner.temp }}/coverage.xml
+          if-no-files-found: error
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.11' && vars.EPMT_DASH_CODECOV_UPLOAD == 'true'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/coverage.xml
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
