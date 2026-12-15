@@ -8,7 +8,6 @@ import random
 from copy import deepcopy
 from logging import getLogger
 import pandas as pd
-import jobs as job
 
 logger = getLogger(__name__)
 
@@ -344,6 +343,7 @@ def comparable_job_partitions(jobs, matching_keys=['exp_name', 'exp_component'])
     Accepts jobid's, identifies based on matching_keys which are compatible
     Returns [ (('matchname','matchcomponent'), {set of matchjobids}), ...]
     """
+    from . import jobs as job
 
     # Typically jobids are only passed
     # I need to get the jobids name and component
