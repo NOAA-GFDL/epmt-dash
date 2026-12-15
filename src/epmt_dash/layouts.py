@@ -17,7 +17,7 @@ from dash import dash_table
 from .dash_config import DEFAULT_ROWS_PER_PAGE
 from .refs import ref_df
 from .jobs import JobGen
-from .components import Header, Footer, parse_url
+from .components import Header, Footer, parse_url, parseurl
 from .graphing import graph_experiment, graph_ops, graph_components, bar_graph, create_gantt_graph, create_boxplot, create_grouped_bargraph
 logger = getLogger(__name__)  # pylint: disable=invalid-name
 # basicConfig(level=DEBUG)
@@ -649,19 +649,10 @@ layout_sample = html.Div([
 
 
 def layouts(pfullurl):
-    # offset = page * DEFAULT_ROWS_PER_PAGE
-    q = parseurl(pfullurl)
-    # Grab jobid values from query dict
-    page = q['jobid'][:]
-    # , limit=DEFAULT_ROWS_PER_PAGE, offset=page*DEFAULT_ROWS_PER_PAGE
-    job_df = JobGen(jobs=page).jobs_df
-    jobids = q.get('jobid', None)
-    table_data = job_df
-    if jobids:
-        if job_df['job id'].isin(jobids).any():
-            logger.debug("We have that job")
-            table_data = job_df.loc[job_df['job id'].isin(jobids)]
-            table_data['tags'] = table_data['tags'].apply(dumps)
+    jobids = parseurl(pfullurl).get('jobid', [])
+    table_data = JobGen(jobs=jobids).jobs_df
+    if 'tags' in table_data:
+        table_data['tags'] = table_data['tags'].apply(dumps)
 
     return html.Div([
         html.Div([

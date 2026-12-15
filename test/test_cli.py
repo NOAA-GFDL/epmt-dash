@@ -1,11 +1,14 @@
 """Tests for launching and serving the installed dashboard."""
 
+from datetime import datetime
 from unittest.mock import patch
 
 import pytest
+from epmt.orm import Job, db_session, orm_create, orm_delete, orm_get
 
 from epmt_dash import app, init_app
 from epmt_dash.__main__ import main
+from epmt_dash.index import display_page
 
 
 @pytest.mark.parametrize(
@@ -34,3 +37,43 @@ def test_dashboard_serves_layout_and_assets():
         assert b"EPMT Job Display" in client.get("/").data
         assert b"page-content" in client.get("/_dash-layout").data
         assert client.get("/assets/bWLwgP.css").status_code == 200
+
+
+@db_session
+def create_table_jobs(jobids):
+    for day, jobid in enumerate(jobids, start=1):
+        orm_create(
+            Job, jobid=jobid, start=datetime(2026, 1, day),
+            end=datetime(2026, 1, day, 1), tags={"op": "copy"},
+            info_dict={"post_processed": 1, "status": {"exit_code": 0}},
+            proc_sums={"usertime": 1, "systemtime": 0, "write_bytes": 0, "read_bytes": 0},
+        )
+
+
+@db_session
+def clear_table_jobs(jobids):
+    for jobid in jobids:
+        orm_delete(orm_get(Job, jobid))
+
+
+@pytest.fixture
+def table_jobs():
+    jobids = ["table-a", "table-b", "table-c"]
+    create_table_jobs(jobids)
+    yield
+    clear_table_jobs(jobids)
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("", ["table-c", "table-b", "table-a"]),
+        ("?jobid=table-a,table-c", ["table-c", "table-a"]),
+        ("?jobid=unknown-job", ["No Jobs "]),
+    ],
+)
+def test_jobs_route_displays_matching_rows(table_jobs, query, expected):
+    page = display_page("/jobs", f"http://localhost/jobs{query}")
+    table = page.children[0].children[0].children[0]
+
+    assert [row["job id"] for row in table.data] == expected
