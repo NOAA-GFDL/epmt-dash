@@ -39,7 +39,7 @@ class TestTemplate(unittest.TestCase):
             WebDriverWait(self.driver, 200).until(
                 EC.presence_of_element_located((By.XPATH, "//*[@id='page-content']/div/div[1]/div/div[1]/div/h5")))
             el = self.driver.find_element_by_xpath("//*[@id='page-content']/div/div[1]/div/div[1]/div/h5").text
-            self.assertEqual(el, "Experiment Performance Management Tool")
+            self.assertEqual(el, "Experiment Process and Metadata Tool")
         except NoSuchElementException as ex:
             self.fail(ex.msg)
 
@@ -48,7 +48,6 @@ class TestTemplate(unittest.TestCase):
         try:
             self.driver.get(host + "/graph/bar/?expname=ESM1_historical&metric=duration,cpu_time")
             el = self.driver.find_element_by_id("bargraph")
-            # self.assertEqual(el, "Experiment Performance Management Tool")
         except NoSuchElementException as ex:
             self.fail(ex.msg)
 
@@ -59,7 +58,6 @@ class TestTemplate(unittest.TestCase):
                 host +
                 "/graph/bar?metric=duration,cpu_time&expname=ESM1_historical&exp_component=ocean_annual_rho2_1x1deg")
             el = self.driver.find_element_by_id("bargraph")
-            # self.assertEqual(el, "Experiment Performance Management Tool")
         except NoSuchElementException as ex:
             self.fail(ex.msg)
 
@@ -70,7 +68,6 @@ class TestTemplate(unittest.TestCase):
                 host +
                 "/graph/bar?metric=duration,cpu_time&expname=ESM1_historical&exp_component=land_annual_rho2_1x1deg&jobs=1234043&op=op")
             el = self.driver.find_element_by_id("graph-area")
-            # self.assertEqual(el, "Experiment Performance Management Tool")
         except NoSuchElementException as ex:
             self.fail(ex.msg)
 

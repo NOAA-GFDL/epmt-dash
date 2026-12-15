@@ -1,10 +1,12 @@
 """Tests for launching and serving the installed dashboard."""
 
 from datetime import datetime
+from json import dumps
 from unittest.mock import patch
 
 import pytest
 from epmt.orm import Job, db_session, orm_create, orm_delete, orm_get
+from plotly.utils import PlotlyJSONEncoder
 
 from epmt_dash import app, init_app
 from epmt_dash.__main__ import main
@@ -37,6 +39,14 @@ def test_dashboard_serves_layout_and_assets():
         assert b"EPMT Job Display" in client.get("/").data
         assert b"page-content" in client.get("/_dash-layout").data
         assert client.get("/assets/bWLwgP.css").status_code == 200
+
+
+def test_dashboard_home_shows_current_name_and_issue_tracker():
+    page = display_page("/", "http://localhost/")
+    rendered = dumps(page, cls=PlotlyJSONEncoder)
+
+    assert "Experiment Process and Metadata Tool" in rendered
+    assert "https://github.com/NOAA-GFDL/epmt-dash/issues" in rendered
 
 
 @db_session

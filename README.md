@@ -1,8 +1,8 @@
 # epmt-dash
 
-Fork of <https://gitlab.com/minimal-metrics-llc/epmt/epmt-dash>.
-
-This EPMT Workflow GUI currently works with EPMT using Pony and sqlite.
+Dashboard for the Experiment Process and Metadata Tool (EPMT).
+Report dashboard bugs and request features in
+[GitHub Issues](https://github.com/NOAA-GFDL/epmt-dash/issues).
 
 Install the dashboard and its dependencies from this checkout:
 
@@ -16,60 +16,22 @@ version supported by the installed EPMT release.
 
 The dashboard uses EPMT's database configuration and listens on
 `http://127.0.0.1:8050` by default. Pass `--host` and `--port` after `gui`
-to change the listening address. The existing `epmt gui` command remains
-available in EPMT distributions that vendor the dashboard.
+to change the listening address.
 
-Once running, the dashboard displays the main job table.
+If EPMT and the dashboard run in separate processes, point both at the same
+database using `EPMT_DB_URL`. An in-memory SQLite database cannot be shared
+between processes. For example, to view jobs already stored in a file-backed
+SQLite database, use:
 
-Job graphs are currently displayed with jobid:
+```sh
+export EPMT_DB_URL="sqlite:///$HOME/path/to/epmt.sqlite"
+epmt_dash gui
+```
 
-<http://asus:8050/graph?jobid=1234059&groupby=exename>
+The job table shows post-processed jobs. Use `/jobs?jobid=JOB_ID` to filter it
+by job ID.
 
-Make and run the EPMT Workflow GUI.
-
-make build && make run
-
-Visit <http://localhost:8050>.
-
-Make build uses the Dockerfiles/Dockerfile.epmt-interface to build the container
-
-The container is tagged with epmt-interface:latest
-
-Make Run mounts container port 8050 to local 8050
-
-Mounts volume parent directory (EPMT) to container /home
-
-Mounts volume current directory (Dash) to container /home/dash
-
-Testing:
-
-ui $ make dash-test
-
-docker-compose up test
-
-ui_dash_1 is up-to-date
-
-Starting ui_test_1 ... done
-
-Attaching to ui_test_1
-
-test_1  | test_case_1 (__main__.TestTemplate)
-
-test_1  | Find and click Recent Jobs tab ... ok
-
-....
-
-test_1  |
-
-test_1  | ----------------------------------------------------------------------
-
-test_1  | Ran 12 tests in 91.517s
-
-test_1  |
-
-test_1  | OK
-
-ui_test_1 exited with code 0
+## Testing
 
 Install the test dependencies and run pytest with coverage:
 
